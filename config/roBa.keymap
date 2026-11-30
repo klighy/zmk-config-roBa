@@ -190,10 +190,10 @@
         CAL {
             display-name = "CAL";
             bindings = <
-&trans        &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &trans                                  &kp KP_EQUAL  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &kp UNDER      &trans
-&kp KP_SLASH  &kp NUMBER_4  &kp NUMBER_5  &kp NUMBER_6  &kp KP_MINUS  &trans      &kp SLASH     &kp ASTERISK  &kp LEFT_BRACE        &kp RIGHT_BRACE        &kp LESS_THAN  &kp GREATER_THAN
-&kp ASTERISK  &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp KP_PLUS   &trans      &kp KP_MINUS  &kp KP_PLUS   &kp LEFT_BRACKET      &kp RIGHT_BRACKET      &trans         &trans
-&kp LANG2     &kp N0        &kp PERIOD    &trans        &kp KP_EQUAL  &trans      &trans        &trans                                                                    &kp LANG1
+&trans     &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &kp EQUAL                               &kp KP_EQUAL  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &kp UNDER      &trans
+&kp ASTRK  &kp NUMBER_4  &kp NUMBER_5  &kp NUMBER_6  &kp PLUS      &trans      &kp SLASH     &kp ASTERISK  &kp LEFT_BRACE        &kp RIGHT_BRACE        &kp LESS_THAN  &kp GREATER_THAN
+&kp SLASH  &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp MINUS     &trans      &kp KP_MINUS  &kp KP_PLUS   &kp LEFT_BRACKET      &kp RIGHT_BRACKET      &trans         &trans
+&trans     &kp N0        &kp PERIOD    &trans        &kp KP_EQUAL  &trans      &trans        &trans                                                                    &kp LANG1
             >;
         };
 
@@ -230,10 +230,10 @@
         ARROW {
             display-name = "ARROW";
             bindings = <
-&kp ESCAPE  &kp LC(LS(TAB))  &kp UP_ARROW    &kp LC(TAB)      &trans                       &trans  &kp LA(LC(LEFT_ARROW))  &kp LC(UP_ARROW)    &kp LC(LA(RIGHT_ARROW))  &trans
-&kp HOME    &kp LEFT_ARROW   &kp DOWN_ARROW  &kp RIGHT_ARROW  &kp END  &trans      &trans  &trans  &kp LC(LEFT_ARROW)      &kp LC(DOWN_ARROW)  &kp LC(RIGHT_ARROW)      &trans
-&trans      &trans           &trans          &trans           &trans   &trans      &trans  &trans  &trans                  &trans              &trans                   &trans
-&trans      &trans           &trans          &trans           &trans   &trans      &trans  &trans                                                                       &trans
+&kp ESCAPE     &kp LC(LS(TAB))  &kp UP_ARROW    &kp LC(TAB)      &trans                           &trans  &kp LA(LC(LEFT_ARROW))  &kp LC(UP_ARROW)    &kp LC(LA(RIGHT_ARROW))  &trans
+&kp END        &kp LEFT_ARROW   &kp DOWN_ARROW  &kp RIGHT_ARROW  &kp HOME     &trans      &trans  &trans  &kp LC(LEFT_ARROW)      &kp LC(DOWN_ARROW)  &kp LC(RIGHT_ARROW)      &trans
+&kp PAGE_DOWN  &trans           &trans          &trans           &kp PAGE_UP  &trans      &trans  &trans  &trans                  &trans              &trans                   &trans
+&trans         &trans           &trans          &trans           &trans       &trans      &trans  &trans                                                                       &trans
             >;
         };
 
