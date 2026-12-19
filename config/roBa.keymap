@@ -174,6 +174,24 @@
             #binding-cells = <0>;
             mods = <(MOD_LSFT)>;
         };
+
+        ml_bra: ml_bra {
+            compatible = "zmk,behavior-mod-morph";
+            label = "ML_BRA";
+            bindings = <&kp LEFT_BRACE>, <&kp LEFT_BRACKET>;
+
+            #binding-cells = <0>;
+            mods = <(MOD_LSFT)>;
+        };
+
+        ml_cket: ml_cket {
+            compatible = "zmk,behavior-mod-morph";
+            label = "ML_CKET";
+            bindings = <&kp RIGHT_BRACE>, <&kp RIGHT_BRACKET>;
+
+            #binding-cells = <0>;
+            mods = <(MOD_LSFT)>;
+        };
     };
 
     keymap {
@@ -204,10 +222,10 @@
         CAL {
             display-name = "CAL";
             bindings = <
-&trans     &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &kp EQUAL                         &trans  &trans  &bra            &cket            &trans
-&kp ASTRK  &kp NUMBER_4  &kp NUMBER_5  &kp NUMBER_6  &kp PLUS      &trans      &trans  &trans  &trans  &kp LEFT_BRACE  &kp RIGHT_BRACE  &trans
-&kp SLASH  &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp MINUS     &trans      &trans  &trans  &trans  &trans          &trans           &trans
-&trans     &kp N0        &kp PERIOD    &trans        &kp KP_EQUAL  &trans      &trans  &trans                                           &trans
+&trans     &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &kp EQUAL                         &trans  &trans  &bra     &cket     &trans
+&kp ASTRK  &kp NUMBER_4  &kp NUMBER_5  &kp NUMBER_6  &kp PLUS      &trans      &trans  &trans  &trans  &ml_bra  &ml_cket  &trans
+&kp SLASH  &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp MINUS     &trans      &trans  &trans  &trans  &trans   &trans    &trans
+&trans     &kp N0        &kp PERIOD    &trans        &kp KP_EQUAL  &trans      &trans  &trans                             &trans
             >;
         };
 
