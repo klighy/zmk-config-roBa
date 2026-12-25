@@ -16,7 +16,11 @@ input units per detent.
 The initial 4 counts of a scroll gesture select an axis. Horizontal
 scroll requires |x| > 2|y|; all other directions select vertical.
 The initial accumulated motion on the chosen axis is emitted. A 200 ms
-gap or layer change releases the lock for the next movement.
+gap or leaving scroll mode releases the lock for the next movement.
+A pending shorter stroke is projected separately at the next scroll input.
+Rounding reduces the first step to 21 counts from rest with zero residual.
+Subsequent steps still average 40 counts at 16x.
+See [macOS measurements and diagnostic instructions](docs/scroll-macos.md).
 Non-selected-axis movement is discarded intentionally.
 
 Settings live in `boards/shields/roBa/roBa_R.conf`. After flashing a

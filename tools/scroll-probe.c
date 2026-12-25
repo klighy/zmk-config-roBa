@@ -16,7 +16,7 @@ static void raw(void *c, IOReturn r, void *s, IOHIDReportType t, uint32_t id,
                 uint8_t *b, CFIndex n) {
     if (r || id != 3 || (n != 9 && n != 10)) return;
     b += n - 4;
-    printf("%.3f HID %d %d\n",ms(),word(b),word(b+2));
+    printf("%.3f HID %d %d motion=%d\n",ms(),word(b),word(b+2),word(b-4)!=0 || word(b-2)!=0);
 }
 static CGEventRef cg(CGEventTapProxy p, CGEventType type, CGEventRef e, void *c) {
     if (type != kCGEventScrollWheel) return e;
@@ -35,33 +35,44 @@ int main(int argc,char **argv) {
         puts("Enable Input Monitoring for Terminal, quit Terminal and relaunch.");
         return 1;
     }
-    IOHIDManagerRef m=IOHIDManagerCreate(NULL,0);
-    const void *keys[]={CFSTR("Product")}, *vals[]={CFSTR("roBa")};
-    CFDictionaryRef match=CFDictionaryCreate(NULL,keys,vals,1,&kCFTypeDictionaryKeyCallBacks,&kCFTypeDictionaryValueCallBacks);
-    IOHIDManagerSetDeviceMatching(m,match);
-    printf("open %x listen %d\n", IOHIDManagerOpen(m,0),CGPreflightListenEventAccess());
-    CFSetRef devices=IOHIDManagerCopyDevices(m);
-    if (!devices || CFSetGetCount(devices)!=1) return 2;
-    IOHIDDeviceRef d;
-    CFSetGetValues(devices,(const void **)&d);
-    CFArrayRef a=IOHIDDeviceCopyMatchingElements(d,NULL,0);
-    for(CFIndex i=0;a && i<CFArrayGetCount(a);i++){
-        IOHIDElementRef el=(IOHIDElementRef)CFArrayGetValueAtIndex(a,i);
-        if(IOHIDElementGetUsagePage(el)==1 && IOHIDElementGetUsage(el)==0x48)
-            printf("multiplier id=%u logical=%ld..%ld physical=%ld..%ld\n",IOHIDElementGetReportID(el),
-                IOHIDElementGetLogicalMin(el),IOHIDElementGetLogicalMax(el),
-                IOHIDElementGetPhysicalMin(el),IOHIDElementGetPhysicalMax(el));
+    io_iterator_t it;
+    io_service_t service;
+    IOHIDDeviceRef d=NULL;
+    if (IOServiceGetMatchingServices(kIOMainPortDefault,IOServiceMatching("IOHIDDevice"),&it)) return 2;
+    while ((service=IOIteratorNext(it))) {
+        CFTypeRef name=IORegistryEntryCreateCFProperty(service,CFSTR("Product"),NULL,0);
+        CFTypeRef transport=IORegistryEntryCreateCFProperty(service,CFSTR("Transport"),NULL,0);
+        if (name && transport && CFEqual(name,CFSTR("roBa")) &&
+            CFEqual(transport,CFSTR("Bluetooth Low Energy")))
+            d=IOHIDDeviceCreate(NULL,service);
+        if(name) CFRelease(name);
+        if(transport) CFRelease(transport);
+        IOObjectRelease(service);
+        if(d) break;
     }
+    IOObjectRelease(it);
     uint8_t f[16]={3}, buf[128];
-    CFIndex n=sizeof(f);
-    IOReturn r=IOHIDDeviceGetReport(d,kIOHIDReportTypeFeature,3,f,&n);
-    printf("GET 0x%x length=%ld",r,n);
-    if (!r) for(int i=0;i<n;i++) printf(" %02x",f[i]);
-    puts("");
-    IOHIDDeviceRegisterInputReportCallback(d,buf,sizeof(buf),raw,NULL);
-    IOHIDManagerScheduleWithRunLoop(m,CFRunLoopGetCurrent(),kCFRunLoopDefaultMode);
+    if(d) {
+        printf("BLE open %x\n", IOHIDDeviceOpen(d,0));
+        CFArrayRef a=IOHIDDeviceCopyMatchingElements(d,NULL,0);
+        for(CFIndex i=0;a && i<CFArrayGetCount(a);i++){
+            IOHIDElementRef el=(IOHIDElementRef)CFArrayGetValueAtIndex(a,i);
+            if(IOHIDElementGetType(el)==kIOHIDElementTypeFeature && IOHIDElementGetUsagePage(el)==1 && IOHIDElementGetUsage(el)==0x48)
+                printf("multiplier id=%u logical=%ld..%ld physical=%ld..%ld\n",IOHIDElementGetReportID(el),
+                    IOHIDElementGetLogicalMin(el),IOHIDElementGetLogicalMax(el),
+                    IOHIDElementGetPhysicalMin(el),IOHIDElementGetPhysicalMax(el));
+        }
+        CFIndex n=sizeof(f);
+        IOReturn r=IOHIDDeviceGetReport(d,kIOHIDReportTypeFeature,3,f,&n);
+        printf("GET 0x%x length=%ld",r,n);
+        if (!r) for(int i=0;i<n;i++) printf(" %02x",f[i]);
+        puts("");
+        IOHIDDeviceRegisterInputReportCallback(d,buf,sizeof(buf),raw,NULL);
+        IOHIDDeviceScheduleWithRunLoop(d,CFRunLoopGetCurrent(),kCFRunLoopDefaultMode);
+    } else puts("No BLE device handle. CG only.");
     CFMachPortRef tap=CGEventTapCreate(kCGHIDEventTap,kCGHeadInsertEventTap,kCGEventTapOptionListenOnly,CGEventMaskBit(kCGEventScrollWheel),cg,NULL);
     if(tap) CFRunLoopAddSource(CFRunLoopGetCurrent(),CFMachPortCreateRunLoopSource(NULL,tap,0),kCFRunLoopDefaultMode);
     else puts("CG tap unavailable");
+    puts("Recording scroll events (HID vertical horizontal motion, CG line V/H fixed V/H point V/H continuous timestamp)");
     CFRunLoopRunInMode(kCFRunLoopDefaultMode,argc>1?atoi(argv[1]):30,false);
 }

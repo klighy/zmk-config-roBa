@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>roBa | WheelEvent</title>
+<style>
+body{font:17px system-ui;margin:5vw;background:#112435;color:#eef7fa}
+pre{font:15px ui-monospace,monospace;line-height:1.6}
+button{font:inherit;padding:.4rem 1rem}
+</style>
+<h1>roBa / WheelEvent</h1>
+<p>このタブでスクロールしてください。ブラウザが受け取った値を記録し、ページの移動を抑止します。CSS px はディスプレイの物理ピクセルと異なります。</p>
+<button id="clear">リセット</button> <button id="save">CSV を保存</button>
+<pre id="output"></pre>
+<script>
+const data=[], header='time_ms,deltaY,deltaX,unit';
+function refresh(){
+  document.querySelector('#output').textContent=data.length+' events\n'+header+'\n'+data.slice(-16).join('\n');
+}
+document.querySelector('#clear').onclick=()=>{data.length=0;refresh()};
+document.querySelector('#save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([[header,...data].join('\n')],{type:'text/csv'}));
+  a.download='wheel.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const unit=['CSS px','line','page'][e.deltaMode];
+  data.push([e.timeStamp.toFixed(3),e.deltaY,e.deltaX,unit].join(','));
+  refresh();
+},{passive:false});
+refresh();
+</script>
+</html>
