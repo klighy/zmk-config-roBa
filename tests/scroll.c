@@ -3,6 +3,7 @@
 #include <stdio.h>
 #define CONFIG_PMW3610_SCROLL_Y_PRIORITY 2
 #define CONFIG_PMW3610_SCROLL_AXIS_LOCK_COUNTS 4
+#define CONFIG_PMW3610_SCROLL_AXIS_CONFIRM_COUNTS 4
 #define CONFIG_PMW3610_SCROLL_AXIS_IDLE_MS 200
 #include "../drivers/pmw3610/src/scroll_axis.h"
 #include "../cmake/scroll_units.h"
@@ -19,7 +20,17 @@ int main(void) {
     assert(!scroll_finish(&g,&d));
     assert(scroll_feed(&g,402,-3,1,&d) == SCROLL_AXIS_X && d == -3);
     assert(!scroll_finish(&g,&d));
-    assert(scroll_feed(&g,403,4,2,&d) == SCROLL_AXIS_Y && d == 2);
+    assert(scroll_pick(4,2) == SCROLL_AXIS_Y);
+    assert(scroll_feed(&g,403,6,3,&d) == SCROLL_AXIS_Y && d == 3);
+    scroll_finish(&g,&d);
+    assert(!scroll_feed(&g,403,1,0,&d));
+    assert(!scroll_feed(&g,411,1,1,&d));
+    assert(!scroll_feed(&g,428,1,1,&d));
+    assert(!scroll_feed(&g,435,1,0,&d));
+    assert(scroll_feed(&g,443,1,-1,&d) == SCROLL_AXIS_X && d == 5);
+    scroll_finish(&g,&d);
+    assert(!scroll_feed(&g,450,3,2,&d));
+    assert(scroll_feed(&g,458,2,1,&d) == SCROLL_AXIS_Y && d == 3);
     scroll_finish(&g,&d);
     assert(!scroll_feed(&g,404,3,0,&d));
     assert(scroll_expired(&g,604));

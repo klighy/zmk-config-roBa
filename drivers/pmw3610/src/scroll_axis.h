@@ -42,7 +42,15 @@ static inline enum pixart_scroll_axis scroll_feed(struct scroll_gesture *g, int6
         }
         x = g->x;
         y = g->y;
-        g->axis = scroll_pick(x, y);
+        enum pixart_scroll_axis vote = scroll_pick(x, y);
+        /* A slow horizontal start can look like (3,2). Keep both components
+         * only while the vertical preference overrides the larger X. */
+        if (vote == SCROLL_AXIS_Y && abs(x) > abs(y) &&
+            abs(x) + abs(y) < CONFIG_PMW3610_SCROLL_AXIS_LOCK_COUNTS +
+                                  CONFIG_PMW3610_SCROLL_AXIS_CONFIRM_COUNTS) {
+            return SCROLL_AXIS_NONE;
+        }
+        g->axis = vote;
         g->x = g->y = 0;
     }
     *delta = g->axis == SCROLL_AXIS_X ? x : y;

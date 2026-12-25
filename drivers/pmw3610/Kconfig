@@ -72,6 +72,15 @@ config PMW3610_SCROLL_AXIS_LOCK_COUNTS
     default 4
     range 1 100
 
+config PMW3610_SCROLL_AXIS_CONFIRM_COUNTS
+    int "Extra counts to confirm an ambiguous vertical vote"
+    default 0
+    range 0 100
+    help
+      When X dominates but does not beat the vertical priority ratio,
+      retain both axes until the direction is clear or this many extra
+      net counts are reached. Zero makes the initial decision final.
+
 config PMW3610_SCROLL_AXIS_IDLE_MS
     int "Idle time before releasing scroll axis lock (ms)"
     default 200
