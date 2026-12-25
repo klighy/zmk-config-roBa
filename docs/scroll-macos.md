@@ -162,3 +162,21 @@ cc -std=c11 tests/scroll-replay.c -o /tmp/scroll-replay
 /tmp/scroll-replay 16 -1 < sensor.log
 /tmp/scroll-replay 64 -1 < sensor.log
 ~~~
+
+### 64倍実機テスト
+
+配布ZIPのSHA-256をActionsと照合。展開済みUF2のDescriptorを調べ、実験版のみ
+Feature 最大64、WheelとPanは解像度36の範囲を含むことを確認した。
+書き込み直後に同じ右手から同時に観測した内容は以下の通り。
+
+| 接続 | Feature 範囲 | HIDScrollResolution |
+|---|---|---:|
+| USB | 1..64 | 2359296（36） |
+| BLE | 1..16（旧） | 589824（9） |
+
+BLE GET はすでに 03 11 だった。古いDescriptorでは両軸2倍という解釈になるが、
+実機は64倍。入力元も照合する必要がある。最初の試行はBLE入力が0件で、
+同時に開いた全機器対象のCG tapには縦77、横77件、すべて IsContinuous=1。
+Point の絶対値は1〜8でうち104件が1。USB経由と整合するが、BLEの結果として
+扱えない。旧版と回転速度を揃えていないため感度比の推定には使わない。
+プローブを再ビルドし、第2引数に usb を指定するとUSB側を直接選べる。

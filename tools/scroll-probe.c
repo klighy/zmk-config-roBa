@@ -43,7 +43,7 @@ int main(int argc,char **argv) {
         CFTypeRef name=IORegistryEntryCreateCFProperty(service,CFSTR("Product"),NULL,0);
         CFTypeRef transport=IORegistryEntryCreateCFProperty(service,CFSTR("Transport"),NULL,0);
         if (name && transport && CFEqual(name,CFSTR("roBa")) &&
-            CFEqual(transport,CFSTR("Bluetooth Low Energy")))
+            CFEqual(transport,argc > 2 && !strcmp(argv[2],"usb") ? CFSTR("USB") : CFSTR("Bluetooth Low Energy")))
             d=IOHIDDeviceCreate(NULL,service);
         if(name) CFRelease(name);
         if(transport) CFRelease(transport);
@@ -53,7 +53,7 @@ int main(int argc,char **argv) {
     IOObjectRelease(it);
     uint8_t f[16]={3}, buf[128];
     if(d) {
-        printf("BLE open %x\n", IOHIDDeviceOpen(d,0));
+        printf("device open %x\n", IOHIDDeviceOpen(d,0));
         CFArrayRef a=IOHIDDeviceCopyMatchingElements(d,NULL,0);
         for(CFIndex i=0;a && i<CFArrayGetCount(a);i++){
             IOHIDElementRef el=(IOHIDElementRef)CFArrayGetValueAtIndex(a,i);
@@ -69,7 +69,7 @@ int main(int argc,char **argv) {
         puts("");
         IOHIDDeviceRegisterInputReportCallback(d,buf,sizeof(buf),raw,NULL);
         IOHIDDeviceScheduleWithRunLoop(d,CFRunLoopGetCurrent(),kCFRunLoopDefaultMode);
-    } else puts("No BLE device handle. CG only.");
+    } else puts("No matching device handle. CG only.");
     CFMachPortRef tap=CGEventTapCreate(kCGHIDEventTap,kCGHeadInsertEventTap,kCGEventTapOptionListenOnly,CGEventMaskBit(kCGEventScrollWheel),cg,NULL);
     if(tap) CFRunLoopAddSource(CFRunLoopGetCurrent(),CFMachPortCreateRunLoopSource(NULL,tap,0),kCFRunLoopDefaultMode);
     else puts("CG tap unavailable");
