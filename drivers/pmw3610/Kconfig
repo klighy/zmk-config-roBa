@@ -57,6 +57,26 @@ config PMW3610_SCROLL_DEADZONE
       Ignore axis deltas with a magnitude at or below this value in scroll mode.
       A delta above this value is used in full. Zero disables the dead zone.
 
+config PMW3610_SCROLL_COUNTS_PER_DETENT
+    int "Sensor counts per scroll detent"
+    default 640
+    range 1 32767
+
+config PMW3610_SCROLL_Y_PRIORITY
+    int "Vertical scroll priority ratio"
+    default 2
+    range 1 10
+
+config PMW3610_SCROLL_AXIS_LOCK_COUNTS
+    int "Accumulated sensor counts before choosing a scroll axis"
+    default 4
+    range 1 100
+
+config PMW3610_SCROLL_AXIS_IDLE_MS
+    int "Idle time before releasing scroll axis lock (ms)"
+    default 200
+    range 10 2000
+
 choice
     prompt "Select PMW3610's polling rate"
     default PMW3610_POLLING_RATE_250

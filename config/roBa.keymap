@@ -88,7 +88,7 @@
             compatible = "zmk,behavior-sensor-rotate";
             #sensor-binding-cells = <0>;
 
-            // Emit 16 high-resolution units (one wheel step) per 16 ms tick.
+            // Keep legacy ZMK input units (16 per detent); listener handles HID resolution.
 
             tap-ms = <24>;
             bindings = <&msc MOVE_Y(-1024)>, <&msc MOVE_Y(1024)>;

@@ -1,3 +1,25 @@
-# zmk-config-roBa
+# roBa ZMK firmware
 
-<img src="keymap-drawer/roBa.svg" >
+## Trackball scrolling
+
+The PMW3610 runs at 400 CPI and hardware 125 Hz. Scroll sensitivity is
+640 sensor counts per detent, with a signed fractional remainder at the
+HID listener. The HID resolution feature advertises 1 or 120 reports
+per detent; the host must select 120 for high-resolution scrolling.
+Other ZMK scroll producers (including the rotary encoder) retain 16
+input units per detent.
+
+The initial 4 counts of a scroll gesture select an axis. Horizontal
+scroll requires |x| > 2|y|; all other directions select vertical.
+The initial accumulated motion on the chosen axis is emitted. A 200 ms
+gap or layer change releases the lock for the next movement.
+Non-selected-axis movement is discarded intentionally.
+
+Settings live in `boards/shields/roBa/roBa_R.conf`. After flashing a
+firmware with a different HID report descriptor, remove and re-pair
+the Bluetooth device if the host caches the previous descriptor.
+
+Validation: GitHub Actions builds both halves and settings_reset.
+Verify host resolution negotiation, low-speed scroll, axis selection
+and direction changes, encoder sensitivity and pointer motion on
+the actual device before merging.
