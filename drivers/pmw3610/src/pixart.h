@@ -17,7 +17,7 @@ extern "C" {
 #endif
 
 enum pixart_input_mode { MOVE = 0, SCROLL, SNIPE, BALL_ACTION };
-enum pixart_scroll_axis { SCROLL_AXIS_NONE = 0, SCROLL_AXIS_X, SCROLL_AXIS_Y };
+#include "scroll_axis.h"
 
 /* device data structure */
 struct pixart_data {
@@ -25,9 +25,7 @@ struct pixart_data {
 
     enum pixart_input_mode curr_mode;
     uint32_t curr_cpi;
-    enum pixart_scroll_axis scroll_axis;
-    int32_t scroll_pending_x, scroll_pending_y;
-    int64_t scroll_last_motion_ms;
+    struct scroll_gesture gesture;
     atomic_val_t scroll_layer_generation;
     int32_t scroll_remainder_x, scroll_remainder_y;
     int32_t ball_action_delta_x;

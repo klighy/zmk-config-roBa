@@ -13,10 +13,11 @@
  #endif // IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
  
      struct input_listener_processor_data base_processor_data;
-@@ -239,27 +241,63 @@
+@@ -239,27 +241,67 @@
  }
  
  #if IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
++#include "scroll_units.h"
 +static bool is_raw_trackball_scroll(const struct input_event *evt) {
 +#if DT_NODE_HAS_STATUS(DT_NODELABEL(trackball), okay) && IS_ENABLED(CONFIG_PMW3610)
 +    return evt->dev == DEVICE_DT_GET(DT_NODELABEL(trackball));
@@ -76,6 +77,9 @@
 +#if IS_ENABLED(CONFIG_PMW3610)
 +    if (is_raw_trackball_scroll(evt)) {
 +        denominator = CONFIG_PMW3610_SCROLL_COUNTS_PER_DETENT;
++        int64_t out = scroll_units(evt->value, multiplier, denominator, remainder);
++        evt->value = CLAMP(out, INT16_MIN, INT16_MAX);
++        return;
 +    }
 +#endif
 +    int64_t units = (int64_t)evt->value * multiplier + *remainder;
@@ -85,7 +89,7 @@
  }
  #endif // IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
  
-@@ -277,6 +315,12 @@
+@@ -277,6 +319,12 @@
  
  #if IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
      apply_resolution_scaling(data, evt);

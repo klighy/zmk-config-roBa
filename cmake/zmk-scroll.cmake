@@ -1,3 +1,4 @@
+configure_file("${CMAKE_CURRENT_LIST_DIR}/scroll_units.h" "${CMAKE_CURRENT_BINARY_DIR}/zmk-scroll/src/pointing/scroll_units.h" COPYONLY)
 # Backport the scroll fixes to the v0.3 branch without changing the west checkout.
 set(scroll_patch "${CMAKE_CURRENT_LIST_DIR}/zmk-scroll.patch")
 set(scroll_build_dir "${CMAKE_CURRENT_BINARY_DIR}/zmk-scroll")
