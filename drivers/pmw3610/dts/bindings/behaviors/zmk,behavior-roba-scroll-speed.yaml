@@ -1,0 +1,3 @@
+description: Select roBa trackball scroll gain in twelfths for the current session
+compatible: "zmk,behavior-roba-scroll-speed"
+include: one_param.yaml

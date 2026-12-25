@@ -64,3 +64,8 @@ if(ROBA_MAC64_EXPERIMENT)
   target_include_directories(zephyr_interface BEFORE INTERFACE "${scroll_build_dir}/include")
   target_sources(app PRIVATE "${scroll_build_dir}/${rm_source}")
 endif()
+
+if(ROBA_SCROLL_TUNE)
+  target_sources(app PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../drivers/pmw3610/src/scroll_speed.c")
+  target_compile_definitions(app PRIVATE ROBA_SCROLL_TUNE=1)
+endif()
