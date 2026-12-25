@@ -40,3 +40,24 @@ if(ROBA_SCROLL_TRACE)
   )
   zephyr_compile_definitions(ROBA_SCROLL_TRACE=1)
 endif()
+
+# Separate experimental image only. Keep the regular and trace images unchanged.
+if(ROBA_MAC64_EXPERIMENT)
+  set(mac_patch "${CMAKE_CURRENT_LIST_DIR}/mac64.patch")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${mac_patch}")
+  configure_file("${APPLICATION_SOURCE_DIR}/include/zmk/hid.h"
+                 "${scroll_build_dir}/include/zmk/hid.h" COPYONLY)
+  set(rm_source "src/pointing/resolution_multipliers.c")
+  configure_file("${APPLICATION_SOURCE_DIR}/${rm_source}" "${scroll_build_dir}/${rm_source}" COPYONLY)
+  set_source_files_properties("${APPLICATION_SOURCE_DIR}/${rm_source}"
+                              DIRECTORY "${APPLICATION_SOURCE_DIR}" PROPERTIES HEADER_FILE_ONLY TRUE)
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
+            "${GIT_EXECUTABLE}" apply "${mac_patch}"
+    WORKING_DIRECTORY "${scroll_build_dir}"
+    COMMAND_ERROR_IS_FATAL ANY
+  )
+  target_include_directories(app BEFORE PRIVATE "${scroll_build_dir}/include")
+  target_include_directories(zephyr_interface BEFORE INTERFACE "${scroll_build_dir}/include")
+  target_sources(app PRIVATE "${scroll_build_dir}/${rm_source}")
+endif()

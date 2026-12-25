@@ -1,0 +1,87 @@
+--- a/include/zmk/hid.h
++++ b/include/zmk/hid.h
+@@ -218,7 +218,7 @@
+     HID_USAGE(HID_USAGE_GD_RESOLUTION_MULTIPLIER),
+     HID_LOGICAL_MIN8(0x00),
+-    HID_LOGICAL_MAX8(0x0F),
++    HID_LOGICAL_MAX8(0x01),
+     HID_PHYSICAL_MIN8(0x01),
+-    HID_PHYSICAL_MAX8(0x10),
++    HID_PHYSICAL_MAX8(0x40),
+     HID_REPORT_SIZE(0x04),
+     HID_REPORT_COUNT(0x01),
+@@ -227,8 +227,10 @@
+ #endif // IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
+     HID_USAGE(HID_USAGE_GD_WHEEL),
+-    HID_LOGICAL_MIN16(0x00, 0x80),
+-    HID_LOGICAL_MAX16(0xFF, 0x7F),
+-    HID_PHYSICAL_MIN8(0x00),
+-    HID_PHYSICAL_MAX8(0x00),
++    /* Wheel / Pan resolution probe: 32760 / 910 = 36 (default macOS 9 x 4).
++     * 0x36 and 0x46 are signed 16-bit Physical Minimum and Maximum. */
++    HID_LOGICAL_MIN16(0x08, 0x80),
++    HID_LOGICAL_MAX16(0xF8, 0x7F),
++    0x36, 0x72, 0xFC,
++    0x46, 0x8E, 0x03,
+     HID_REPORT_SIZE(0x10),
+     HID_REPORT_COUNT(0x01),
+@@ -243,8 +245,10 @@
+     HID_USAGE_PAGE(HID_USAGE_CONSUMER),
+     HID_USAGE16_SINGLE(HID_USAGE_CONSUMER_AC_PAN),
+-    HID_LOGICAL_MIN16(0x00, 0x80),
+-    HID_LOGICAL_MAX16(0xFF, 0x7F),
+-    HID_PHYSICAL_MIN8(0x00),
+-    HID_PHYSICAL_MAX8(0x00),
++    /* Wheel / Pan resolution probe: 32760 / 910 = 36 (default macOS 9 x 4).
++     * 0x36 and 0x46 are signed 16-bit Physical Minimum and Maximum. */
++    HID_LOGICAL_MIN16(0x08, 0x80),
++    HID_LOGICAL_MAX16(0xF8, 0x7F),
++    0x36, 0x72, 0xFC,
++    0x46, 0x8E, 0x03,
+     HID_REPORT_SIZE(0x10),
+     HID_REPORT_COUNT(0x01),
+--- a/src/pointing/resolution_multipliers.c
++++ b/src/pointing/resolution_multipliers.c
+@@ -17,6 +17,6 @@
+     [0 ... ZMK_ENDPOINT_COUNT - 1] =
+         {
+-            .wheel = 15,
+-            .hor_wheel = 15,
++            .wheel = 1,
++            .hor_wheel = 1,
+         },
+ };
+@@ -46,4 +46,8 @@
+     struct zmk_hid_mouse_resolution_feature_report_body *report,
+     struct zmk_endpoint_instance endpoint) {
++    /* Reject stale writes from a cached 0..15 descriptor. */
++    if (report->wheel_res > 1 || report->hwheel_res > 1) {
++        return;
++    }
+     struct zmk_pointing_resolution_multipliers vals = {
+         .wheel = report->wheel_res,
+--- a/src/pointing/input_listener.c
++++ b/src/pointing/input_listener.c
+@@ -279,6 +279,6 @@
+     }
+ 
+-    /* Restore the upstream descriptor: logical 0..15 maps to 1..16. */
+-    uint8_t multiplier = resolution + 1;
++    /* Experimental feature: logical 0/1 maps to physical 1/64. */
++    uint8_t multiplier = resolution ? 64 : 1;
+     int endpoint_index = zmk_endpoint_instance_to_index(endpoint);
+     if (data->scroll_endpoint != endpoint_index) {
+@@ -295,5 +295,5 @@
+         denominator = CONFIG_PMW3610_SCROLL_COUNTS_PER_DETENT;
+         int64_t out = scroll_units(evt->value, multiplier, denominator, remainder);
+-        evt->value = CLAMP(out, INT16_MIN, INT16_MAX);
++        evt->value = CLAMP(out, -32760, 32760);
+         return;
+     }
+@@ -301,5 +301,5 @@
+     int64_t units = (int64_t)evt->value * multiplier + *remainder;
+     int64_t scaled = units / denominator;
+-    evt->value = CLAMP(scaled, INT16_MIN, INT16_MAX);
++    evt->value = CLAMP(scaled, -32760, 32760);
+     *remainder = units % denominator;
+ }
