@@ -35,3 +35,8 @@ include:
    snippet: studio-rpc-usb-uart
    artifact-name: roBa_R-mac64-experiment
    cmake-args: -DROBA_MAC64_EXPERIMENT=ON
+ - board: seeeduino_xiao_ble
+   shield: roBa_R
+   snippet: studio-rpc-usb-uart
+   artifact-name: roBa_R-mac64-slower
+   cmake-args: -DROBA_MAC64_EXPERIMENT=ON -DROBA_MAC64_SLOWER=ON

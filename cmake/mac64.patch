@@ -10,34 +10,44 @@
 +    HID_PHYSICAL_MAX8(0x40),
      HID_REPORT_SIZE(0x04),
      HID_REPORT_COUNT(0x01),
-@@ -227,8 +227,10 @@
+@@ -227,8 +227,15 @@
  #endif // IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
      HID_USAGE(HID_USAGE_GD_WHEEL),
 -    HID_LOGICAL_MIN16(0x00, 0x80),
 -    HID_LOGICAL_MAX16(0xFF, 0x7F),
 -    HID_PHYSICAL_MIN8(0x00),
 -    HID_PHYSICAL_MAX8(0x00),
-+    /* Wheel / Pan resolution probe: 32760 / 910 = 36 (default macOS 9 x 4).
-+     * 0x36 and 0x46 are signed 16-bit Physical Minimum and Maximum. */
 +    HID_LOGICAL_MIN16(0x08, 0x80),
 +    HID_LOGICAL_MAX16(0xF8, 0x7F),
++#ifdef ROBA_MAC64_SLOWER
++    /* Signed physical range +/-455: 32760 / 455 = 72. */
++    0x36, 0x39, 0xFE,
++    0x46, 0xC7, 0x01,
++#else
++    /* Signed physical range +/-910: 32760 / 910 = 36. */
 +    0x36, 0x72, 0xFC,
 +    0x46, 0x8E, 0x03,
++#endif
      HID_REPORT_SIZE(0x10),
      HID_REPORT_COUNT(0x01),
-@@ -243,8 +245,10 @@
+@@ -243,8 +250,15 @@
      HID_USAGE_PAGE(HID_USAGE_CONSUMER),
      HID_USAGE16_SINGLE(HID_USAGE_CONSUMER_AC_PAN),
 -    HID_LOGICAL_MIN16(0x00, 0x80),
 -    HID_LOGICAL_MAX16(0xFF, 0x7F),
 -    HID_PHYSICAL_MIN8(0x00),
 -    HID_PHYSICAL_MAX8(0x00),
-+    /* Wheel / Pan resolution probe: 32760 / 910 = 36 (default macOS 9 x 4).
-+     * 0x36 and 0x46 are signed 16-bit Physical Minimum and Maximum. */
 +    HID_LOGICAL_MIN16(0x08, 0x80),
 +    HID_LOGICAL_MAX16(0xF8, 0x7F),
++#ifdef ROBA_MAC64_SLOWER
++    /* Signed physical range +/-455: 32760 / 455 = 72. */
++    0x36, 0x39, 0xFE,
++    0x46, 0xC7, 0x01,
++#else
++    /* Signed physical range +/-910: 32760 / 910 = 36. */
 +    0x36, 0x72, 0xFC,
 +    0x46, 0x8E, 0x03,
++#endif
      HID_REPORT_SIZE(0x10),
      HID_REPORT_COUNT(0x01),
 --- a/src/pointing/resolution_multipliers.c

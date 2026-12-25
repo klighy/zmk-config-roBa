@@ -43,6 +43,9 @@ endif()
 
 # Separate experimental image only. Keep the regular and trace images unchanged.
 if(ROBA_MAC64_EXPERIMENT)
+  if(ROBA_MAC64_SLOWER)
+    zephyr_compile_definitions(ROBA_MAC64_SLOWER=1)
+  endif()
   set(mac_patch "${CMAKE_CURRENT_LIST_DIR}/mac64.patch")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${mac_patch}")
   configure_file("${APPLICATION_SOURCE_DIR}/include/zmk/hid.h"
