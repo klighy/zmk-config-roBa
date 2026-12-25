@@ -2,7 +2,11 @@
 set(scroll_patch "${CMAKE_CURRENT_LIST_DIR}/zmk-scroll.patch")
 set(scroll_build_dir "${CMAKE_CURRENT_BINARY_DIR}/zmk-scroll")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${scroll_patch}")
-foreach(source IN ITEMS src/pointing/input_listener.c src/usb_hid.c)
+configure_file("${CMAKE_CURRENT_LIST_DIR}/scroll_units.h"
+               "${scroll_build_dir}/src/pointing/scroll_units.h" COPYONLY)
+configure_file("${APPLICATION_SOURCE_DIR}/include/zmk/hid.h"
+               "${scroll_build_dir}/include/zmk/hid.h" COPYONLY)
+foreach(source IN ITEMS src/pointing/input_listener.c src/pointing/resolution_multipliers.c src/usb_hid.c)
   set(original "${APPLICATION_SOURCE_DIR}/${source}")
   configure_file("${original}" "${scroll_build_dir}/${source}" COPYONLY)
   set_source_files_properties("${original}" DIRECTORY "${APPLICATION_SOURCE_DIR}"
@@ -17,5 +21,8 @@ execute_process(
   COMMAND_ERROR_IS_FATAL ANY
 )
 
-target_sources(app PRIVATE "${scroll_build_dir}/src/pointing/input_listener.c")
+target_include_directories(app BEFORE PRIVATE "${scroll_build_dir}/include")
+target_include_directories(zephyr_interface BEFORE INTERFACE "${scroll_build_dir}/include")
+target_sources(app PRIVATE "${scroll_build_dir}/src/pointing/input_listener.c"
+                           "${scroll_build_dir}/src/pointing/resolution_multipliers.c")
 target_sources_ifdef(CONFIG_ZMK_USB app PRIVATE "${scroll_build_dir}/src/usb_hid.c")

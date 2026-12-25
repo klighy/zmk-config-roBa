@@ -10,12 +10,14 @@
 #include <zephyr/drivers/spi.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/sensor.h>
+#include <zephyr/sys/atomic.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 enum pixart_input_mode { MOVE = 0, SCROLL, SNIPE, BALL_ACTION };
+#include "scroll_axis.h"
 
 /* device data structure */
 struct pixart_data {
@@ -23,8 +25,9 @@ struct pixart_data {
 
     enum pixart_input_mode curr_mode;
     uint32_t curr_cpi;
-    int8_t scroll_remainder_x;
-    int8_t scroll_remainder_y;
+    struct scroll_gesture gesture;
+    atomic_val_t scroll_layer_generation;
+    int32_t scroll_remainder_x, scroll_remainder_y;
     int32_t ball_action_delta_x;
     int32_t ball_action_delta_y;
 

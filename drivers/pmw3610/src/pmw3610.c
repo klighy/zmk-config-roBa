@@ -15,6 +15,7 @@
 #include <zephyr/input/input.h>
 #include <zephyr/device.h>
 #include <zephyr/sys/dlist.h>
+#include <zephyr/sys/atomic.h>
 #include <drivers/behavior.h>
 #include <zmk/keymap.h>
 #include <zmk/behavior.h>
@@ -597,15 +598,74 @@ static enum pixart_input_mode get_input_mode_for_current_layer(const struct devi
     return MOVE;
 }
 
-static void pmw3610_report_scroll(const struct device *dev, uint16_t code, int16_t delta,
-                                  int8_t *remainder) {
-    // Use 640 sensor counts per detent with ZMK's 16 input units per detent.
-    const int32_t counts_per_unit = 40;
-    int32_t counts = delta + *remainder;
-    int32_t scroll = counts / counts_per_unit;
-    *remainder = counts % counts_per_unit;
-    if (scroll != 0) {
-        input_report_rel(dev, code, scroll, true, K_FOREVER);
+/* Layer events may run outside the sensor work queue. Only the sensor worker
+ * mutates the gesture state; the atomic generation invalidates an old lock. */
+static atomic_t scroll_layer_generation;
+
+static int pmw3610_scroll_layer_changed(const zmk_event_t *eh) {
+    /* An underlying automouse timeout must not unlock an active scroll. */
+    const struct device *dev = DEVICE_DT_GET(DT_DRV_INST(0));
+    const struct pixart_config *cfg = dev->config;
+    uint8_t highest = zmk_keymap_highest_layer_active();
+    for (size_t i = 0; i < cfg->scroll_layers_len; ++i) {
+        if (cfg->scroll_layers[i] == highest) {
+            return ZMK_EV_EVENT_BUBBLE;
+        }
+    }
+    atomic_inc(&scroll_layer_generation);
+    return ZMK_EV_EVENT_BUBBLE;
+}
+ZMK_LISTENER(pmw3610_scroll_layer, pmw3610_scroll_layer_changed);
+ZMK_SUBSCRIPTION(pmw3610_scroll_layer, zmk_layer_state_changed);
+
+static void pmw3610_send_scroll(const struct device *dev, enum pixart_scroll_axis axis,
+                                int32_t delta) {
+    uint16_t code = axis == SCROLL_AXIS_X ? INPUT_REL_HWHEEL : INPUT_REL_WHEEL;
+    if (!(axis == SCROLL_AXIS_X ? IS_ENABLED(CONFIG_PMW3610_INVERT_SCROLL_X)
+                                 : IS_ENABLED(CONFIG_PMW3610_INVERT_SCROLL_Y))) {
+        delta = -delta;
+    }
+#if !IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
+    struct pixart_data *data = dev->data;
+    /* Standard HID fallback for configurations that disable smooth scrolling. */
+    int32_t *remainder = axis == SCROLL_AXIS_X
+                             ? &data->scroll_remainder_x : &data->scroll_remainder_y;
+    delta += *remainder;
+    *remainder = delta % CONFIG_PMW3610_SCROLL_COUNTS_PER_DETENT;
+    delta /= CONFIG_PMW3610_SCROLL_COUNTS_PER_DETENT;
+#endif
+    if (delta != 0) {
+        input_report_rel(dev, code, delta, true, K_FOREVER);
+    }
+}
+
+static void pmw3610_report_scroll(const struct device *dev, int16_t x, int16_t y) {
+    struct pixart_data *data = dev->data;
+    struct scroll_gesture *g = &data->gesture;
+    if (abs(x) <= CONFIG_PMW3610_SCROLL_DEADZONE) {
+        x = 0;
+    }
+    if (abs(y) <= CONFIG_PMW3610_SCROLL_DEADZONE) {
+        y = 0;
+    }
+    if (!x && !y) {
+        return;
+    }
+    int64_t now = k_uptime_get();
+    atomic_val_t generation = atomic_get(&scroll_layer_generation);
+    int32_t delta = 0;
+    enum pixart_scroll_axis axis;
+    if (data->scroll_layer_generation != generation ||
+        scroll_expired(g, now)) {
+        axis = scroll_finish(g, &delta);
+        if (axis != SCROLL_AXIS_NONE) {
+            pmw3610_send_scroll(dev, axis, delta);
+        }
+        data->scroll_layer_generation = generation;
+    }
+    axis = scroll_feed(g, now, x, y, &delta);
+    if (axis != SCROLL_AXIS_NONE) {
+        pmw3610_send_scroll(dev, axis, delta);
     }
 }
 
@@ -628,10 +688,6 @@ static int pmw3610_report_data(const struct device *dev) {
         break;
     case SCROLL:
         set_cpi_if_needed(dev, CONFIG_PMW3610_CPI);
-        if (input_mode_changed) {
-            data->scroll_remainder_x = 0;
-            data->scroll_remainder_y = 0;
-        }
         dividor = 1;
         break;
     case SNIPE:
@@ -742,14 +798,7 @@ static int pmw3610_report_data(const struct device *dev) {
             input_report_rel(dev, INPUT_REL_X, x, false, K_FOREVER);
             input_report_rel(dev, INPUT_REL_Y, y, true, K_FOREVER);
         } else if (input_mode == SCROLL) {
-            // Check vertical first among axes that exceed the dead zone.
-            if (abs(y) > CONFIG_PMW3610_SCROLL_DEADZONE) {
-                int16_t delta = IS_ENABLED(CONFIG_PMW3610_INVERT_SCROLL_Y) ? y : -y;
-                pmw3610_report_scroll(dev, INPUT_REL_WHEEL, delta, &data->scroll_remainder_y);
-            } else if (abs(x) > CONFIG_PMW3610_SCROLL_DEADZONE) {
-                int16_t delta = IS_ENABLED(CONFIG_PMW3610_INVERT_SCROLL_X) ? x : -x;
-                pmw3610_report_scroll(dev, INPUT_REL_HWHEEL, delta, &data->scroll_remainder_x);
-            }
+            pmw3610_report_scroll(dev, x, y);
         } else if (input_mode == BALL_ACTION) {
             data->ball_action_delta_x += x;
             data->ball_action_delta_y += y;
