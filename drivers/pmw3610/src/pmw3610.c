@@ -808,6 +808,9 @@ static int pmw3610_report_data(const struct device *dev) {
             input_report_rel(dev, INPUT_REL_X, x, false, K_FOREVER);
             input_report_rel(dev, INPUT_REL_Y, y, true, K_FOREVER);
         } else if (input_mode == SCROLL) {
+#ifdef ROBA_SCROLL_TRACE
+            printk("S %u %d %d\n", k_uptime_get_32(), x, y);
+#endif
             pmw3610_report_scroll(dev, x, y);
         } else if (input_mode == BALL_ACTION) {
             data->ball_action_delta_x += x;

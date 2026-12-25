@@ -19,3 +19,23 @@ execute_process(
 
 target_sources(app PRIVATE "${scroll_build_dir}/src/pointing/input_listener.c")
 target_sources_ifdef(CONFIG_ZMK_USB app PRIVATE "${scroll_build_dir}/src/usb_hid.c")
+
+# Diagnostic build only. Keep BLE selected while the USB console is attached.
+if(ROBA_SCROLL_TRACE)
+  set(trace_patch "${CMAKE_CURRENT_LIST_DIR}/scroll-trace.patch")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${trace_patch}")
+  foreach(source IN ITEMS src/hog.c src/endpoints.c)
+    set(original "${APPLICATION_SOURCE_DIR}/${source}")
+    configure_file("${original}" "${scroll_build_dir}/${source}" COPYONLY)
+    set_source_files_properties("${original}" DIRECTORY "${APPLICATION_SOURCE_DIR}"
+                                PROPERTIES HEADER_FILE_ONLY TRUE)
+    target_sources(app PRIVATE "${scroll_build_dir}/${source}")
+  endforeach()
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
+            "${GIT_EXECUTABLE}" apply "${trace_patch}"
+    WORKING_DIRECTORY "${scroll_build_dir}"
+    COMMAND_ERROR_IS_FATAL ANY
+  )
+  zephyr_compile_definitions(ROBA_SCROLL_TRACE=1)
+endif()

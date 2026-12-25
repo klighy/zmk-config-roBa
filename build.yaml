@@ -25,3 +25,8 @@ include:
    shield: roBa_L
  - board: seeeduino_xiao_ble
    shield: settings_reset
+ - board: seeeduino_xiao_ble
+   shield: roBa_R
+   snippet: zmk-usb-logging
+   artifact-name: roBa_R-scroll-trace
+   cmake-args: -DCONFIG_ZMK_STUDIO=n -DCONFIG_ZMK_LOGGING_MINIMAL=y -DCONFIG_LOG_MAX_LEVEL=3 -DROBA_SCROLL_TRACE=ON

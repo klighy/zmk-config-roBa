@@ -1,0 +1,60 @@
+--- a/src/hog.c
++++ b/src/hog.c
+@@ -166,6 +166,11 @@
+ 
+ #if IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
+ 
++#include <zephyr/bluetooth/conn.h>
++#include <zephyr/sys/atomic.h>
++
++static atomic_t feature_reads, feature_writes;
++
+ static ssize_t read_hids_mouse_feature_report(struct bt_conn *conn, const struct bt_gatt_attr *attr,
+                                               void *buf, uint16_t len, uint16_t offset) {
+ 
+@@ -187,6 +192,8 @@
+         .wheel_res = mult.wheel,
+         .hwheel_res = mult.hor_wheel,
+     };
++    atomic_inc(&feature_reads);
++    printk("RM GET p=%d v=%u h=%u\n", profile, mult.wheel, mult.hor_wheel);
+ 
+     return bt_gatt_attr_read(conn, attr, buf, len, offset, &report,
+                              sizeof(struct zmk_hid_mouse_resolution_feature_report_body));
+@@ -213,6 +220,8 @@
+                                              .ble = {
+                                                  .profile_index = profile,
+                                              }};
++    atomic_inc(&feature_writes);
++    printk("RM SET p=%d v=%u h=%u\n", profile, report->wheel_res, report->hwheel_res);
+     zmk_pointing_resolution_multipliers_process_report(report, endpoint);
+ 
+     return len;
+@@ -428,6 +437,16 @@
+         };
+ 
+         int err = bt_gatt_notify_cb(conn, &notify_params);
++        if (report.d_scroll_y || report.d_scroll_x) {
++            struct bt_conn_info info;
++            int interval = bt_conn_get_info(conn, &info) ? -1 : info.le.interval;
++            struct zmk_pointing_resolution_multipliers m =
++                zmk_pointing_resolution_multipliers_get_current_profile();
++            printk("TX %u %d %d m=%u,%u get=%ld set=%ld ci=%d err=%d\n",
++                   k_uptime_get_32(), report.d_scroll_y, report.d_scroll_x,
++                   m.wheel + 1, m.hor_wheel + 1, (long)atomic_get(&feature_reads),
++                   (long)atomic_get(&feature_writes), interval, err);
++        }
+         if (err == -EPERM) {
+             bt_conn_set_security(conn, BT_SECURITY_L2);
+         } else if (err) {
+--- a/src/endpoints.c
++++ b/src/endpoints.c
+@@ -285,7 +285,7 @@
+     if (is_ble_ready()) {
+         if (is_usb_ready()) {
+             LOG_DBG("Both endpoint transports are ready. Using %d", preferred_transport);
+-            return preferred_transport;
++            return ZMK_TRANSPORT_BLE;
+         }
+ 
+         LOG_DBG("Only BLE is ready.");
