@@ -38,22 +38,22 @@ int main(void) {
     assert(!scroll_feed(&g,604,0,1,&d));
     assert(scroll_feed(&g,605,0,3,&d) == SCROLL_AXIS_Y && d == 4);
     int64_t e = 0, total = 0;
-    for (int i=0;i<640;i++) {
+    for (int i=0;i<1600;i++) {
         scroll_finish(&g,&d);
         assert(!scroll_feed(&g,1000+i*201,0,1,&d));
         assert(scroll_finish(&g,&d) == SCROLL_AXIS_Y && d==1);
-        total += scroll_units(d,16,640,&e);
-        if (i==19) assert(total==0);
-        if (i==20) assert(total==1);
+        total += scroll_units(d,64,1600,&e);
+        if (i==11) assert(total==0);
+        if (i==12) assert(total==1);
     }
-    assert(total==16 && !e);
+    assert(total==64 && !e);
     for (int m=1;m<=240;m++) {
         int64_t counts=0, out=0;
         for(int i=0;i<20000;i++) {
             int step = (i*127)%79-39;
             counts+=step;
-            out+=scroll_units(step,m,640,&e);
-            assert(counts*m == 640*out+e && llabs(e)<=320);
+            out+=scroll_units(step,m,1600,&e);
+            assert(counts*m == 1600*out+e && llabs(e)<=800);
         }
         e=0;
     }

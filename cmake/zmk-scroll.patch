@@ -1,8 +1,67 @@
+--- a/include/zmk/hid.h
++++ b/include/zmk/hid.h
+@@ -218,7 +218,7 @@
+     HID_USAGE(HID_USAGE_GD_RESOLUTION_MULTIPLIER),
+     HID_LOGICAL_MIN8(0x00),
+-    HID_LOGICAL_MAX8(0x0F),
++    HID_LOGICAL_MAX8(0x01),
+     HID_PHYSICAL_MIN8(0x01),
+-    HID_PHYSICAL_MAX8(0x10),
++    HID_PHYSICAL_MAX8(0x40),
+     HID_REPORT_SIZE(0x04),
+     HID_REPORT_COUNT(0x01),
+@@ -227,8 +227,9 @@
+ #endif // IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
+     HID_USAGE(HID_USAGE_GD_WHEEL),
+-    HID_LOGICAL_MIN16(0x00, 0x80),
+-    HID_LOGICAL_MAX16(0xFF, 0x7F),
+-    HID_PHYSICAL_MIN8(0x00),
+-    HID_PHYSICAL_MAX8(0x00),
++    HID_LOGICAL_MIN16(0x08, 0x80),
++    HID_LOGICAL_MAX16(0xF8, 0x7F),
++    /* Signed physical range +/-455: 32760 / 455 = 72. */
++    0x36, 0x39, 0xFE,
++    0x46, 0xC7, 0x01,
+     HID_REPORT_SIZE(0x10),
+     HID_REPORT_COUNT(0x01),
+@@ -243,8 +244,9 @@
+     HID_USAGE_PAGE(HID_USAGE_CONSUMER),
+     HID_USAGE16_SINGLE(HID_USAGE_CONSUMER_AC_PAN),
+-    HID_LOGICAL_MIN16(0x00, 0x80),
+-    HID_LOGICAL_MAX16(0xFF, 0x7F),
+-    HID_PHYSICAL_MIN8(0x00),
+-    HID_PHYSICAL_MAX8(0x00),
++    HID_LOGICAL_MIN16(0x08, 0x80),
++    HID_LOGICAL_MAX16(0xF8, 0x7F),
++    /* Signed physical range +/-455: 32760 / 455 = 72. */
++    0x36, 0x39, 0xFE,
++    0x46, 0xC7, 0x01,
+     HID_REPORT_SIZE(0x10),
+     HID_REPORT_COUNT(0x01),
+--- a/src/pointing/resolution_multipliers.c
++++ b/src/pointing/resolution_multipliers.c
+@@ -17,6 +17,6 @@
+     [0 ... ZMK_ENDPOINT_COUNT - 1] =
+         {
+-            .wheel = 15,
+-            .hor_wheel = 15,
++            .wheel = 1,
++            .hor_wheel = 1,
+         },
+ };
+@@ -46,4 +46,8 @@
+     struct zmk_hid_mouse_resolution_feature_report_body *report,
+     struct zmk_endpoint_instance endpoint) {
++    /* Reject stale writes from a cached 0..15 descriptor. */
++    if (report->wheel_res > 1 || report->hwheel_res > 1) {
++        return;
++    }
+     struct zmk_pointing_resolution_multipliers vals = {
+         .wheel = report->wheel_res,
 --- a/src/pointing/input_listener.c
 +++ b/src/pointing/input_listener.c
-@@ -89,8 +89,10 @@
-     };
- 
+@@ -90,6 +90,8 @@
+
  #if IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
 -    int16_t wheel_remainder;
 -    int16_t h_wheel_remainder;
@@ -11,11 +70,9 @@
 +    uint8_t wheel_multiplier, h_wheel_multiplier;
 +    int scroll_endpoint;
  #endif // IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
- 
-     struct input_listener_processor_data base_processor_data;
-@@ -239,27 +241,67 @@
- }
- 
+
+@@ -240,16 +242,36 @@
+
  #if IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
 +#include "scroll_units.h"
 +static bool is_raw_trackball_scroll(const struct input_event *evt) {
@@ -31,10 +88,11 @@
  static void apply_resolution_scaling(struct input_listener_data *data, struct input_event *evt) {
 -    int16_t *remainder;
 -    uint8_t div;
+-
 +    if (evt->type != INPUT_EV_REL) {
 +        return;
 +    }
- 
++
 +    int64_t *remainder;
 +    uint8_t *previous_multiplier;
 +    uint8_t resolution;
@@ -55,15 +113,15 @@
 +        resolution = profile.hor_wheel;
          break;
      default:
-         return;
+@@ -257,8 +279,28 @@
      }
- 
+
 -    int16_t val = evt->value + *remainder;
 -    int16_t scaled = val / (int16_t)div;
 -    *remainder = val - (scaled * (int16_t)div);
 -    evt->value = val;
-+    /* Restore the upstream descriptor: logical 0..15 maps to 1..16. */
-+    uint8_t multiplier = resolution + 1;
++    /* HID feature: logical 0/1 maps to physical 1/64. */
++    uint8_t multiplier = resolution ? 64 : 1;
 +    int endpoint_index = zmk_endpoint_instance_to_index(endpoint);
 +    if (data->scroll_endpoint != endpoint_index) {
 +        data->wheel_remainder = data->h_wheel_remainder = 0;
@@ -78,19 +136,17 @@
 +    if (is_raw_trackball_scroll(evt)) {
 +        denominator = CONFIG_PMW3610_SCROLL_COUNTS_PER_DETENT;
 +        int64_t out = scroll_units(evt->value, multiplier, denominator, remainder);
-+        evt->value = CLAMP(out, INT16_MIN, INT16_MAX);
++        evt->value = CLAMP(out, -32760, 32760);
 +        return;
 +    }
 +#endif
 +    int64_t units = (int64_t)evt->value * multiplier + *remainder;
 +    int64_t scaled = units / denominator;
-+    evt->value = CLAMP(scaled, INT16_MIN, INT16_MAX);
++    evt->value = CLAMP(scaled, -32760, 32760);
 +    *remainder = units % denominator;
  }
  #endif // IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
- 
-@@ -277,6 +319,12 @@
- 
+@@ -278,4 +320,10 @@
  #if IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
      apply_resolution_scaling(data, evt);
 +    /* Raw trackball scroll reports are individually synchronized. Avoid
@@ -100,15 +156,12 @@
 +        return;
 +    }
  #endif // IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
- 
-     switch (evt->type) {
+
 --- a/src/usb_hid.c
 +++ b/src/usb_hid.c
-@@ -77,6 +77,7 @@
-             struct zmk_pointing_resolution_multipliers mult =
+@@ -78,4 +78,5 @@
                  zmk_pointing_resolution_multipliers_get_profile(endpoint);
- 
+
 +            res_feature_report.report_id = ZMK_HID_REPORT_ID_MOUSE;
              res_feature_report.body.wheel_res = mult.wheel;
              res_feature_report.body.hwheel_res = mult.hor_wheel;
-             *data = (uint8_t *)&res_feature_report;
