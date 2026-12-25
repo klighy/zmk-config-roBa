@@ -61,8 +61,8 @@
 -    int16_t scaled = val / (int16_t)div;
 -    *remainder = val - (scaled * (int16_t)div);
 -    evt->value = val;
-+    /* HID logical 0..1 maps to physical 1..120. */
-+    uint8_t multiplier = resolution == 1 ? 120 : 1;
++    /* Restore the upstream descriptor: logical 0..15 maps to 1..16. */
++    uint8_t multiplier = resolution + 1;
 +    int endpoint_index = zmk_endpoint_instance_to_index(endpoint);
 +    if (data->scroll_endpoint != endpoint_index) {
 +        data->wheel_remainder = data->h_wheel_remainder = 0;
@@ -108,42 +108,3 @@
              res_feature_report.body.wheel_res = mult.wheel;
              res_feature_report.body.hwheel_res = mult.hor_wheel;
              *data = (uint8_t *)&res_feature_report;
---- a/include/zmk/hid.h
-+++ b/include/zmk/hid.h
-@@ -217,9 +217,9 @@
- #if IS_ENABLED(CONFIG_ZMK_POINTING_SMOOTH_SCROLLING)
-     HID_USAGE(HID_USAGE_GD_RESOLUTION_MULTIPLIER),
-     HID_LOGICAL_MIN8(0x00),
--    HID_LOGICAL_MAX8(0x0F),
-+    HID_LOGICAL_MAX8(0x01),
-     HID_PHYSICAL_MIN8(0x01),
--    HID_PHYSICAL_MAX8(0x10),
-+    HID_PHYSICAL_MAX8(0x78),
-     HID_REPORT_SIZE(0x04),
-     HID_REPORT_COUNT(0x01),
-     HID_PUSH,
---- a/src/pointing/resolution_multipliers.c
-+++ b/src/pointing/resolution_multipliers.c
-@@ -16,8 +16,9 @@
- static struct zmk_pointing_resolution_multipliers multipliers[ZMK_ENDPOINT_COUNT] = {
-     [0 ... ZMK_ENDPOINT_COUNT - 1] =
-         {
--            .wheel = 15,
--            .hor_wheel = 15,
-+            /* Start at one count per detent until the host negotiates 120. */
-+            .wheel = 0,
-+            .hor_wheel = 0,
-         },
- };
- 
-@@ -46,8 +47,8 @@
-     struct zmk_hid_mouse_resolution_feature_report_body *report,
-     struct zmk_endpoint_instance endpoint) {
-     struct zmk_pointing_resolution_multipliers vals = {
--        .wheel = report->wheel_res,
--        .hor_wheel = report->hwheel_res,
-+        .wheel = report->wheel_res == 1,
-+        .hor_wheel = report->hwheel_res == 1,
-     };
-     zmk_pointing_resolution_multipliers_set_profile(vals, endpoint);
- 

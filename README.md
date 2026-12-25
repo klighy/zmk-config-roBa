@@ -6,8 +6,10 @@
 
 The PMW3610 runs at 400 CPI and hardware 125 Hz. Scroll sensitivity is
 640 sensor counts per detent, with a signed fractional remainder at the
-HID listener. The HID resolution feature advertises 1 or 120 reports
-per detent; the host must select 120 for high-resolution scrolling.
+HID listener. The original ZMK HID resolution feature advertises 1..16 reports per
+detent, defaults to 16, and retains the previous host-compatible
+descriptor. A 120-resolution experiment regressed scrolling on macOS;
+keep 16 until higher resolution is verified on the host.
 Other ZMK scroll producers (including the rotary encoder) retain 16
 input units per detent.
 
