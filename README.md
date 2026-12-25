@@ -13,7 +13,9 @@ keep 16 until higher resolution is verified on the host.
 Other ZMK scroll producers (including the rotary encoder) retain 16
 input units per detent.
 
-The initial 4 counts of a scroll gesture select an axis. Horizontal
+The initial 4 counts of a scroll gesture select an axis. When X is larger
+but the vertical preference still selects Y, allow up to 4 extra counts
+to confirm the direction (PMW3610_SCROLL_AXIS_CONFIRM_COUNTS). Horizontal
 scroll requires |x| > 2|y|; all other directions select vertical.
 The initial accumulated motion on the chosen axis is emitted. A 200 ms
 gap or leaving scroll mode releases the lock for the next movement.

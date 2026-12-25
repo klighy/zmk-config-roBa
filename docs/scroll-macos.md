@@ -51,6 +51,27 @@ CG はアプリ描画前。実際の画面移動量と新しい記述子での�
 [Apple の FixedPtDelta 説明](https://developer.apple.com/documentation/coregraphics/cgeventfield/scrollwheeleventfixedptdeltaaxis1)
 を参照。個人端末の生ログはリポジトリに含めない。
 
+## 診断版 0aa34ae の実機結果
+
+- 従来の2つの右手 UF2 の実バイトにも順に 120 倍、16 倍の記述子を確認。
+  診断版の書込み・再接続後は USB と BLE の両方が logical 0..15,
+  physical 1..16 になった。登録解除を行う前に再確認すること。
+  再接続、時間経過、書込みのどれが更新を促したかは区別できない。
+- USB シリアルで採取した連続区間のセンサー入力1064件、BLE 通知呼出し493件。
+  全 TX が縦横16倍、get=0 set=0（起動からの累積）、ci=12（15 ms）、err=0。
+  今回の接続では、Mac の自動交渉がなくても初期値16がそのまま使われた。
+  一度もバインドしていない機器や旧120倍版でも同様かは未確認。
+  連続サンプル差のうち833件は8 ms。センサーの読み取りとBLEは別周期。
+- 実機の入力を同じ C 関数に再投入。計測開始時の端数は未知のため縦 -1 count、
+  横0と推定すると493件すべての値が一致、センサー記録から TX 呼出しまで
+  324件が0 ms、169件が1 ms（ms単位の時刻差）。無線遅延を含まない。
+- 110808〜111408 ms の区間は合計 X=400, Y=15。冒頭 (1,0),(1,1),(1,1) で
+  縦に固定され、実機で縦 -1、横0。最終版 6e11917 は最初に縦と判定しても
+  |Y| < |X| ≤ 2|Y| の間だけ累積8 count まで確定を待つ。次の (1,0),(1,-1) で
+  (5,1) が横に確定した。再生結果は縦0、横+10。他の区間は末尾の縦3報の
+  タイミングのみ変化。実機への最終版適用と操作感は未確認。
+  PMW3610_SCROLL_AXIS_CONFIRM_COUNTS=0 で厳密な4 count確定に戻せる。
+
 ## 設計
 
 - 400 CPI、640 counts/detent、deadzone 0、hardware 125 Hz を維持。
@@ -73,7 +94,7 @@ CG はアプリ描画前。実際の画面移動量と新しい記述子での�
 
 ## 再現手順
 
-1. [ビルド](https://github.com/klighy/zmk-config-roBa/actions/runs/51727434601)の firmware を展開。
+1. [ビルド](https://github.com/klighy/zmk-config-roBa/actions/runs/51728739653)の firmware を展開。
    通常版は roBa_R-seeeduino_xiao_ble-zmk.uf2、診断版は roBa_R-scroll-trace.uf2。
    右手だけをUSB接続してリセットを素早く2回押し、表示されたドライブに片方だけをコピー。
    settings_reset は使用しない。
