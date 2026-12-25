@@ -40,8 +40,3 @@ include:
    snippet: studio-rpc-usb-uart
    artifact-name: roBa_R-mac64-slower
    cmake-args: -DROBA_MAC64_EXPERIMENT=ON -DROBA_MAC64_SLOWER=ON
- - board: seeeduino_xiao_ble
-   shield: roBa_R
-   snippet: studio-rpc-usb-uart
-   artifact-name: roBa_R-mac64-tune
-   cmake-args: -DROBA_MAC64_EXPERIMENT=ON -DROBA_MAC64_SLOWER=ON -DROBA_SCROLL_TUNE=ON -DDTS_EXTRA_CPPFLAGS=-DROBA_SCROLL_TUNE
